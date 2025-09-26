@@ -1,16 +1,262 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import {
+  BuildingOfficeIcon,
+  ChartBarIcon,
+  ClipboardDocumentListIcon,
+  DocumentArrowDownIcon,
+  HomeIcon,
+  UserGroupIcon,
+  CurrencyRupeeIcon,
+  ArrowTrendingUpIcon
+} from '@heroicons/react/24/outline';
+
+// Import admin components
+import CenterReports from '../components/admin/CenterReports';
+import TherapyAnalytics from '../components/admin/TherapyAnalytics';
+import ComplianceChecks from '../components/admin/ComplianceChecks';
+import DataExport from '../components/admin/DataExport';
 
 const AdminDashboard = () => {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const stats = [
-    { title: 'Total Centers', value: '24', change: '+3 this month', color: 'bg-blue-500' },
-    { title: 'Active Practitioners', value: '156', change: '+12 this month', color: 'bg-green-500' },
-    { title: 'Total Patients', value: '2,847', change: '+234 this month', color: 'bg-purple-500' },
-    { title: 'Monthly Revenue', value: '4,52,300', change: '+18% from last month', color: 'bg-orange-500' }
+  useEffect(() => {
+    fetchDashboardStats();
+  }, []);
+
+  const fetchDashboardStats = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/admin/dashboard/stats', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setDashboardStats(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const tabs = [
+    { id: 'overview', name: 'Overview', icon: HomeIcon },
+    { id: 'centers', name: 'Center Reports', icon: BuildingOfficeIcon },
+    { id: 'analytics', name: 'Therapy Analytics', icon: ChartBarIcon },
+    { id: 'compliance', name: 'Compliance Checks', icon: ClipboardDocumentListIcon },
+    { id: 'export', name: 'Data Export', icon: DocumentArrowDownIcon }
   ];
+
+  const formatCurrency = (value) => `₹${value?.toLocaleString() || 0}`;
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'centers':
+        return <CenterReports />;
+      case 'analytics':
+        return <TherapyAnalytics />;
+      case 'compliance':
+        return <ComplianceChecks />;
+      case 'export':
+        return <DataExport />;
+      default:
+        return renderOverview();
+    }
+  };
+
+  const renderOverview = () => {
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+      );
+    }
+
+    const stats = [
+      {
+        title: 'Total Centers',
+        value: dashboardStats?.overview?.totalCenters || 0,
+        change: `${dashboardStats?.overview?.verifiedCenters || 0} verified`,
+        color: 'bg-blue-500',
+        icon: BuildingOfficeIcon
+      },
+      {
+        title: 'Active Therapists',
+        value: dashboardStats?.overview?.activeTherapists || 0,
+        change: `${dashboardStats?.overview?.activePatients || 0} active patients`,
+        color: 'bg-green-500',
+        icon: UserGroupIcon
+      },
+      {
+        title: 'Total Appointments',
+        value: dashboardStats?.overview?.totalAppointments || 0,
+        change: 'This month',
+        color: 'bg-purple-500',
+        icon: ChartBarIcon
+      },
+      {
+        title: 'Monthly Revenue',
+        value: formatCurrency(dashboardStats?.overview?.totalRevenue),
+        change: '+18% from last month',
+        color: 'bg-orange-500',
+        icon: CurrencyRupeeIcon
+      }
+    ];
+
+    return (
+      <div className="space-y-8">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="bg-white rounded-lg shadow-md p-6"
+            >
+              <div className="flex items-center">
+                <div className={`w-12 h-12 ${stat.color} rounded-lg flex items-center justify-center`}>
+                  <stat.icon className="h-6 w-6 text-white" />
+                </div>
+                <div className="ml-4">
+                  <h3 className="text-2xl font-bold text-gray-900">
+                    {stat.value}
+                  </h3>
+                  <p className="text-sm text-gray-600">
+                    {stat.title}
+                  </p>
+                  <p className="text-xs text-green-600">
+                    {stat.change}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="bg-white rounded-lg shadow-md p-6"
+          >
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Compliance Overview</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-600">Compliant Centers</span>
+                <span className="text-sm font-semibold text-green-600">
+                  {dashboardStats?.overview?.verifiedCenters || 0}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-600">Pending Issues</span>
+                <span className="text-sm font-semibold text-red-600">
+                  {dashboardStats?.overview?.complianceIssues || 0}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-600">Pending Approvals</span>
+                <span className="text-sm font-semibold text-yellow-600">
+                  {dashboardStats?.overview?.pendingApprovals || 0}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="bg-white rounded-lg shadow-md p-6"
+          >
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">User Distribution</h3>
+            <div className="space-y-3">
+              {dashboardStats?.distributions?.userDistribution?.map((dist, index) => (
+                <div key={index} className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600 capitalize">{dist._id}s</span>
+                  <span className="text-sm font-semibold text-gray-900">{dist.count}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="bg-white rounded-lg shadow-md p-6"
+          >
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Feedback</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-600">Needs Attention</span>
+                <span className="text-sm font-semibold text-red-600">
+                  {dashboardStats?.overview?.recentFeedback || 0}
+                </span>
+              </div>
+              <div className="flex items-center text-sm text-gray-600">
+                <ArrowTrendingUpIcon className="h-4 w-4 mr-2 text-green-500" />
+                <span>Overall satisfaction improving</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Quick Actions */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.7 }}
+          className="bg-white rounded-lg shadow-md p-6"
+        >
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <button
+              onClick={() => setActiveTab('centers')}
+              className="p-4 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors text-center"
+            >
+              <BuildingOfficeIcon className="h-6 w-6 mx-auto mb-2" />
+              <span className="text-sm font-medium">View Centers</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('analytics')}
+              className="p-4 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors text-center"
+            >
+              <ChartBarIcon className="h-6 w-6 mx-auto mb-2" />
+              <span className="text-sm font-medium">View Analytics</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('compliance')}
+              className="p-4 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition-colors text-center"
+            >
+              <ClipboardDocumentListIcon className="h-6 w-6 mx-auto mb-2" />
+              <span className="text-sm font-medium">Check Compliance</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('export')}
+              className="p-4 bg-orange-50 text-orange-700 rounded-lg hover:bg-orange-100 transition-colors text-center"
+            >
+              <DocumentArrowDownIcon className="h-6 w-6 mx-auto mb-2" />
+              <span className="text-sm font-medium">Export Data</span>
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen py-8">
@@ -22,158 +268,37 @@ const AdminDashboard = () => {
         >
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-3xl font-bold text-gray-900">
               Admin Dashboard
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Welcome back, {user?.name}! Here's what's happening with your platform.
+            <p className="text-gray-600 mt-2">
+              Welcome back, {user?.firstName || user?.name}! Here's what's happening with your platform.
             </p>
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="card"
-              >
-                <div className="flex items-center">
-                  <div className={`w-12 h-12 ${stat.color} rounded-lg flex items-center justify-center`}>
-                    <span className="text-white font-bold text-lg">
-                      {stat.title.charAt(0)}
-                    </span>
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-                      {stat.value}
-                    </h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {stat.title}
-                    </p>
-                    <p className="text-xs text-green-600 dark:text-green-400">
-                      {stat.change}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+          {/* Navigation Tabs */}
+          <div className="mb-8">
+            <nav className="flex space-x-8 overflow-x-auto">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap ${
+                    activeTab === tab.id
+                      ? 'bg-indigo-100 text-indigo-700'
+                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <tab.icon className="h-5 w-5 mr-2" />
+                  {tab.name}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          {/* Management Sections */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Center Management */}
-            <div className="card">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Center Management
-              </h2>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">Wellness Center Mumbai</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Mumbai, Maharashtra</p>
-                  </div>
-                  <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full text-xs">
-                    Verified
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">Ayurveda Healing Bangalore</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Bangalore, Karnataka</p>
-                  </div>
-                  <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded-full text-xs">
-                    Pending
-                  </span>
-                </div>
-              </div>
-              <button className="w-full mt-4 btn-primary">
-                Manage All Centers
-              </button>
-            </div>
-
-            {/* Practitioner Management */}
-            <div className="card">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Practitioner Management
-              </h2>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">Dr. Priya Sharma</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">15 years experience</p>
-                  </div>
-                  <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full text-xs">
-                    Active
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">Dr. Rajesh Kumar</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">12 years experience</p>
-                  </div>
-                  <span className="px-2 py-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 rounded-full text-xs">
-                    Active
-                  </span>
-                </div>
-              </div>
-              <button className="w-full mt-4 btn-primary">
-                Manage All Practitioners
-              </button>
-            </div>
-
-            {/* Recent Activity */}
-            <div className="card">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Recent Activity
-              </h2>
-              <div className="space-y-3">
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
-                  <div>
-                    <p className="text-sm text-gray-900 dark:text-white">New center registered</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">2 hours ago</p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                  <div>
-                    <p className="text-sm text-gray-900 dark:text-white">Practitioner verification completed</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">4 hours ago</p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-purple-500 rounded-full mt-2"></div>
-                  <div>
-                    <p className="text-sm text-gray-900 dark:text-white">Monthly report generated</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">1 day ago</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="card">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                Quick Actions
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <button className="p-3 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors">
-                  Add Center
-                </button>
-                <button className="p-3 bg-green-50 dark:bg-green-900 text-green-700 dark:text-green-300 rounded-lg hover:bg-green-100 dark:hover:bg-green-800 transition-colors">
-                  Verify Practitioner
-                </button>
-                <button className="p-3 bg-purple-50 dark:bg-purple-900 text-purple-700 dark:text-purple-300 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-800 transition-colors">
-                  Generate Report
-                </button>
-                <button className="p-3 bg-orange-50 dark:bg-orange-900 text-orange-700 dark:text-orange-300 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-800 transition-colors">
-                  System Settings
-                </button>
-              </div>
-            </div>
+          {/* Tab Content */}
+          <div className="min-h-[600px]">
+            {renderTabContent()}
           </div>
         </motion.div>
       </div>

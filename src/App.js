@@ -16,6 +16,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import PractitionerDashboard from './pages/PractitionerDashboard';
 import ProgressDashboardAyursutra from './pages/ProgressDashboardAyursutra';
 import TestCredentials from './pages/TestCredentials';
+import AuthTest from './pages/AuthTest';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -86,6 +87,12 @@ function App() {
               <Route path="/test-credentials" element={
                 <Layout>
                   <TestCredentials />
+                </Layout>
+              } />
+              
+              <Route path="/auth-test" element={
+                <Layout>
+                  <AuthTest />
                 </Layout>
               } />
 

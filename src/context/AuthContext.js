@@ -18,8 +18,18 @@ export const AuthProvider = ({ children }) => {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
     
+    console.log('AuthContext initialization:', { token: !!token, userData: !!userData });
+    
     if (token && userData) {
-      setUser(JSON.parse(userData));
+      try {
+        const parsedUser = JSON.parse(userData);
+        console.log('Setting user from localStorage:', parsedUser);
+        setUser(parsedUser);
+      } catch (error) {
+        console.error('Error parsing user data from localStorage:', error);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      }
     }
     setLoading(false);
   }, []);
@@ -27,7 +37,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password, role) => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5002/api/auth/login', {
+      const response = await fetch('http://localhost:5000/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, role })
@@ -36,38 +46,45 @@ export const AuthProvider = ({ children }) => {
       const data = await response.json();
       
       if (data.success) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
-        return { success: true, user: data.user };
+        // Backend returns data nested under 'data' property
+        const { user, token } = data.data;
+        console.log('Login successful, user data:', user);
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        setUser(user);
+        return { success: true, user: user };
       } else {
-        return { success: false, error: data.error };
+        console.log('Login failed:', data.message || data.error);
+        return { success: false, error: data.message || data.error };
       }
     } catch (error) {
+      console.log('Login error:', error.message);
       return { success: false, error: error.message };
     } finally {
       setLoading(false);
     }
   };
 
-  const signup = async (email, password, role) => {
+  const signup = async (firstName, lastName, email, password, role) => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5002/api/auth/signup', {
+      const response = await fetch('http://localhost:5000/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, role })
+        body: JSON.stringify({ firstName, lastName, email, password, role })
       });
       
       const data = await response.json();
       
       if (data.success) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
-        return { success: true, user: data.user };
+        // Backend returns data nested under 'data' property
+        const { user, token } = data.data;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        setUser(user);
+        return { success: true, user: user };
       } else {
-        return { success: false, error: data.error };
+        return { success: false, error: data.message || data.error };
       }
     } catch (error) {
       return { success: false, error: error.message };

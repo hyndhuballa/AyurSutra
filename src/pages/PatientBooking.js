@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import PanchakarmaBookingPatient from '../components/patient/PanchakarmaBookingPatient';
-import ProgressDashboardAyursutra from '../pages/ProgressDashboardAyursutra';
+import ProgressDashboardAyursutra from './ProgressDashboardAyursutra';
 
 const PatientBooking = () => {
   const { user } = useAuth();

@@ -64,7 +64,7 @@ export default function PatientSeasonalWellness({ patientId, location: propLocat
       
       // Use current location, prop location, or default
       const coords = currentLocation || propLocation || { lat: 19.0760, lng: 72.8777 };
-      const url = `http://localhost:5002/api/seasonal/patient-guidance/${patientId || 1}?lat=${coords.lat}&lng=${coords.lng}`;
+      const url = `http://localhost:5000/api/seasonal/patient-guidance/${patientId || 1}?lat=${coords.lat}&lng=${coords.lng}`;
       
       const response = await fetch(url);
       

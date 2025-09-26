@@ -37,12 +37,15 @@ const Login = () => {
     const result = await login(formData.email, formData.password, formData.role);
     
     if (result.success) {
+      // Use the actual user role from the backend response
+      const userRole = result.user?.role || formData.role;
+      
       // If there's a return path and user is a patient, go to return path
-      if (returnPath && formData.role === 'patient') {
+      if (returnPath && userRole === 'patient') {
         navigate(returnPath);
       } else {
-        // Default redirect based on role
-        switch (formData.role) {
+        // Default redirect based on actual user role
+        switch (userRole) {
           case 'admin':
             navigate('/admin/dashboard');
             break;

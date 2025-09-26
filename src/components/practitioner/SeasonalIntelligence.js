@@ -80,7 +80,7 @@ export default function SeasonalIntelligence({ practitionerId }) {
       
       // Use detected location or fallback to Mumbai
       const coords = location || { lat: 19.0760, lng: 72.8777 };
-      const url = `http://localhost:5002/api/seasonal/intelligence/${practitionerId || 4}?lat=${coords.lat}&lng=${coords.lng}`;
+      const url = `http://localhost:5000/api/seasonal/intelligence/${practitionerId || 4}?lat=${coords.lat}&lng=${coords.lng}`;
       
       const response = await fetch(url);
       
